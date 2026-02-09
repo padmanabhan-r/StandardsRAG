@@ -1,0 +1,23 @@
+# Phase 1 - Ingestion
+pdfplumber>=0.10.3
+pytesseract>=0.3.10  # OCR fallback
+Pillow>=10.0.0
+
+# Data handling
+pydantic>=2.5.0
+pandas>=2.1.0
+
+# Utilities
+python-dotenv>=1.0.0
+loguru>=0.7.2
+
+# Notebook support
+jupyter>=1.0.0
+ipykernel>=6.27.0
+matplotlib>=3.8.0
+
+# Future phases (commented for now)
+# fastapi>=0.104.0
+# qdrant-client>=1.7.0
+# sentence-transformers>=2.2.0
+# sqlalchemy>=2.0.0
