@@ -16,8 +16,10 @@ jupyter>=1.0.0
 ipykernel>=6.27.0
 matplotlib>=3.8.0
 
+# Phase 2 - Storage Layer
+qdrant-client>=1.7.0
+sentence-transformers>=2.2.0
+sqlalchemy>=2.0.0
+
 # Future phases (commented for now)
 # fastapi>=0.104.0
-# qdrant-client>=1.7.0
-# sentence-transformers>=2.2.0
-# sqlalchemy>=2.0.0
