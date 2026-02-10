@@ -26,6 +26,7 @@ class VectorStore:
         self,
         collection_name: str = "standards_chunks",
         embedding_dim: int = 384,
+        url: Optional[str] = None,
         path: Optional[Path] = None,
     ):
         """
@@ -34,17 +35,24 @@ class VectorStore:
         Args:
             collection_name: Name of Qdrant collection
             embedding_dim: Dimension of embedding vectors
-            path: Path for local storage (None = in-memory)
+            url: Qdrant server URL (e.g., "http://localhost:6333" for Docker)
+            path: Path for local file storage (ignored if url provided)
         """
         self.collection_name = collection_name
         self.embedding_dim = embedding_dim
 
-        # Initialize client (local mode)
-        if path:
+        # Initialize client
+        if url:
+            # Connect to Qdrant server (Docker or remote)
+            self.client = QdrantClient(url=url)
+            logger.info(f"Qdrant client initialized (server at {url})")
+        elif path:
+            # Local file-based storage
             path.mkdir(parents=True, exist_ok=True)
             self.client = QdrantClient(path=str(path))
             logger.info(f"Qdrant client initialized (local storage at {path})")
         else:
+            # In-memory storage
             self.client = QdrantClient(":memory:")
             logger.info("Qdrant client initialized (in-memory)")
 

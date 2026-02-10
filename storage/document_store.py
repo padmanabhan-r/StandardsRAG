@@ -1,9 +1,9 @@
 """
-Document store using SQLite for metadata and full-text storage.
+Document store using SQLite or PostgreSQL for metadata and full-text storage.
 """
 
 from pathlib import Path
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Union
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from loguru import logger
@@ -13,24 +13,66 @@ from .models import Base, DocumentChunk, DocumentMetadata
 
 
 class DocumentStore:
-    """SQLite-based document store for chunks and metadata."""
+    """SQL-based document store for chunks and metadata (SQLite or PostgreSQL)."""
 
-    def __init__(self, db_path: Path):
+    def __init__(self, db_url: Union[str, Path]):
         """
         Initialize document store.
 
         Args:
-            db_path: Path to SQLite database file
+            db_url: Database URL or Path
+                - PostgreSQL: "postgresql://user:password@localhost:5432/dbname"
+                - SQLite file: Path("/path/to/db.sqlite")
+                - SQLite memory: ":memory:"
+
+        Examples:
+            # PostgreSQL
+            DocumentStore("postgresql://user:pass@localhost:5432/standardsrag")
+
+            # SQLite file
+            DocumentStore(Path("data/documents.db"))
+
+            # SQLite in-memory
+            DocumentStore(":memory:")
         """
-        self.db_path = db_path
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        # Handle both Path and string URLs
+        if isinstance(db_url, Path):
+            # SQLite file path
+            db_url.parent.mkdir(parents=True, exist_ok=True)
+            connection_string = f"sqlite:///{db_url}"
+            self.db_type = "sqlite"
+        elif db_url == ":memory:":
+            # SQLite in-memory
+            connection_string = "sqlite:///:memory:"
+            self.db_type = "sqlite"
+        elif db_url.startswith("postgresql"):
+            # PostgreSQL
+            connection_string = db_url
+            self.db_type = "postgresql"
+        else:
+            raise ValueError(
+                f"Invalid db_url: {db_url}. "
+                "Expected PostgreSQL URL or Path to SQLite file"
+            )
+
+        self.connection_string = connection_string
 
         # Create engine
-        self.engine = create_engine(f"sqlite:///{db_path}", echo=False)
+        engine_kwargs = {"echo": False}
+
+        # SQLite-specific: disable same-thread check for Jupyter notebooks
+        if self.db_type == "sqlite":
+            engine_kwargs["connect_args"] = {"check_same_thread": False}
+
+        self.engine = create_engine(connection_string, **engine_kwargs)
 
         # Create tables
         Base.metadata.create_all(self.engine)
-        logger.info(f"Document store initialized at {db_path}")
+
+        logger.info(
+            f"Document store initialized ({self.db_type}): "
+            f"{db_url if isinstance(db_url, str) else db_url}"
+        )
 
     def store_chunks(self, chunks: List[Chunk]) -> None:
         """
